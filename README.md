@@ -1,6 +1,9 @@
 # Meowdoku Solver
 
-Upload a screenshot of a Meowdoku level and get back the same board with the position of every cat marked.
+Solves Meowdoku (a one-star Star Battle puzzle) from a screenshot. There are two ways to use it:
+
+- **Streamlit web app:** upload a screenshot and get the solved board back.
+- **Android overlay:** a floating button over the game that draws the cats on the board for you.
 
 ## The puzzle
 
@@ -13,19 +16,34 @@ The board is an N × N grid split into N coloured regions. Place N cats so that:
 
 Some levels start with cats already on the board.
 
+## Repository layout
+
+```
+app.py                      Streamlit interface
+meowdoku_solver.py          Screenshot parsing, solver and command line tool (Python)
+requirements.txt            Python dependencies for the Streamlit app
+android/                    Android overlay app (Kotlin), see android/README.md
+.github/workflows/          Builds the Android APK on GitHub
+```
+
+The Streamlit app only uses the files at the top level. The `android/` folder does not affect it.
+
 ## What I built
 
-- **Screenshot reading** with OpenCV: finds the board, works out N, groups the cells by colour and detects cats already placed.
+- **Screenshot reading:** finds the board from its coloured tiles, works out N, groups the cells by colour and detects cats already placed.
 - **A solver** using backtracking with the MRV heuristic, which also checks that the answer is unique.
 - **A Streamlit app** to upload a screenshot, correct the detected cats if needed, and download the solved image.
 - **A command line tool** that does the same and also accepts a hand-typed region grid.
+- **An Android overlay** that captures the screen on demand, solves the board on the phone and draws the markers over the game. The solver and reader are ported to Kotlin.
 
-## Run it
+## Run the web app
 
 ```bash
 pip install -r requirements.txt
 streamlit run app.py
 ```
+
+To host it, deploy this repository on Streamlit Community Cloud with `app.py` as the main file.
 
 From the command line:
 
@@ -36,18 +54,18 @@ python meowdoku_solver.py screenshot.png --size 9 --crop 20,537,679,678
 python meowdoku_solver.py                                 # built-in example grid
 ```
 
-## Files
+## Android overlay
 
-| File | Purpose |
-|---|---|
-| `app.py` | Streamlit interface |
-| `meowdoku_solver.py` | Screenshot parsing, solver and command line tool |
-| `requirements.txt` | Dependencies |
+Install the APK built by the **Build Android APK** workflow (Actions tab, artifact `meowdoku-overlay-apk`), open the app, tap Start, then open the game and tap the purple cat button. Full steps are in [android/README.md](android/README.md).
+
+Privacy: the app has no internet permission, and screen frames are processed in memory and not saved. The screen is captured only while the overlay runs and only when the button is tapped.
 
 ## Testing and limits
 
-- The parser and solver passed 96 generated screenshots (5×5 to 12×12).- The solver matched brute force on the generated boards up to 8×8.
-- It solved a real 9×9 screenshot (level 14).
+- The Python parser and solver passed 96 generated screenshots (5×5 to 12×12). The solver matched brute force on the generated boards up to 8×8.
+- The Python version solved a real 9×9 screenshot (level 14).
+- The Kotlin reader and solver were compiled and run on the same real screenshot and gave the same solution. They also read 40 generated boards (5×5 to 12×12) correctly.
+- The Android overlay itself (capture, button, markers) works on the phone it was installed on. Other devices and Android versions are untested.
 - Detection of already-placed cats has only been tested with drawn stand-ins, not real in-game icons.
 - It expects a clear, unobstructed board. Themes with very similar region colours may be misread.
 
